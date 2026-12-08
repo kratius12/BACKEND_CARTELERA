@@ -18,17 +18,26 @@ def get_groups(db: Session) -> List[GroupRead]:
     """Retrieve all groups with their assigned students (joined and sorted)."""
     result = db.execute(select(Group).order_by(Group.created_at))
     groups = result.scalars().all()
+
+    # Todas las asignaciones y todos los estudiantes asignados en 2 consultas (antes: 2 por grupo)
+    assigns_by_group = {}
+    for a in db.execute(select(StudentGroup)).scalars().all():
+        assigns_by_group.setdefault(a.group_id, []).append(a)
+    assigned_ids = {a.student_id for assigns in assigns_by_group.values() for a in assigns}
+    assigned_students = (
+        db.execute(select(Student).where(Student.id.in_(assigned_ids))).scalars().all()
+        if assigned_ids else []
+    )
+
     group_reads: List[GroupRead] = []
     for grp in groups:
-        # fetch student assignments
-        stmt = select(StudentGroup).where(StudentGroup.group_id == grp.id)
-        assigns = (db.execute(stmt)).scalars().all()
+        assigns = assigns_by_group.get(grp.id, [])
         info_map = {a.student_id: a.info_add for a in assigns}
         
         student_ids = list(info_map.keys())
         if student_ids:
-            stud_stmt = select(Student).where(Student.id.in_(student_ids))
-            students = (db.execute(stud_stmt)).scalars().all()
+            # Mismo orden en que la base devuelve los estudiantes, como la consulta por grupo de antes
+            students = [s for s in assigned_students if s.id in info_map]
             
             # Merge info_add and sort
             for s in students:

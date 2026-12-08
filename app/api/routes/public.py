@@ -156,6 +156,13 @@ def list_programs(db: Session = Depends(get_db)):
     programs = crud_program.get_programs(db)
     return programs
 
+@router.get("/{prog_id}/exists")
+def program_exists(prog_id: int, db: Session = Depends(get_db)):
+    """Si existe el programa publicado, sin descargarlo (la cartelera lo usa para el botón «Siguiente»)."""
+    from app.models.program import MeetingProgram
+    found = db.execute(select(MeetingProgram.id).where(MeetingProgram.id == prog_id)).scalar_one_or_none()
+    return {"exists": found is not None}
+
 @router.get("/{prog_id}")
 def get_program_by_id(prog_id: int, db: Session = Depends(get_db)):
     program = crud_program.get_program(db, prog_id)

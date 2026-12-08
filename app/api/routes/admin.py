@@ -8,8 +8,8 @@ from typing import List, Any
 from app.api.dependencies import get_db
 from app.schemas.program import ProgramCreate, ProgramUpdate, ProgramListResponse, ProgramResponse
 from app.crud import program as crud_program
-from app.services.pdf_parser import parse_mwb_pdf
-from app.services.mwb_scraper import parse_mwb_from_url
+# parse_mwb_pdf y parse_mwb_from_url (PyPDF2, requests, BeautifulSoup, lxml) se importan dentro
+# de las rutas que los usan: así esas librerías solo ocupan memoria si alguien importa una guía.
 
 router = APIRouter()
 
@@ -68,6 +68,7 @@ def create_program_in_staging(program: ProgramCreate, db: Session = Depends(get_
 def upload_pdf_program(file: UploadFile = File(...), db: Session = Depends(get_db)):
     if not file.filename.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="El archivo debe ser un PDF")
+    from app.services.pdf_parser import parse_mwb_pdf
     
     # Save temporarily
     fd, temp_path = tempfile.mkstemp(suffix=".pdf")
@@ -108,10 +109,14 @@ def upload_pdf_program(file: UploadFile = File(...), db: Session = Depends(get_d
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
-        # Cleanup
+        # Cleanup: cerrar y borrar el archivo temporal (antes quedaba en disco hasta reiniciar)
         try:
             os.close(fd)
         except Exception:
+            pass
+        try:
+            os.remove(temp_path)
+        except OSError:
             pass
 
 
@@ -120,6 +125,7 @@ def import_mwb_from_url(data: dict = Body(...), db: Session = Depends(get_db)):
     url = data.get("url")
     if not url:
         raise HTTPException(status_code=400, detail="Se requiere el campo 'url'")
+    from app.services.mwb_scraper import parse_mwb_from_url
 
     try:
         parsed_programs = parse_mwb_from_url(url)
