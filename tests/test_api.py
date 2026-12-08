@@ -190,3 +190,11 @@ def test_group_report_link(client, admin_headers):
     r = client.get(f"/api/group-reports/{token}?month=2026-11")
     assert r.status_code == 200, r.text
     assert client.get("/api/group-reports/" + "x" * len(token) + "?month=2026-11").status_code == 404
+
+
+def test_schedule_returns_cleaning_micros_and_attendants(client):
+    data = client.get("/api/programs/schedule").json()
+    assert len(data["cleaning"]) == 12
+    assert data["cleaning"][0]["week_start"] < data["cleaning"][-1]["week_start"]
+    assert all(m["student"] for m in data["micros"]) and len(data["micros"]) == 24
+    assert len(data["attendants"]) == 24

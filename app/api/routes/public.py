@@ -19,12 +19,13 @@ def get_full_schedule(db: Session = Depends(get_db)):
     Returns the consolidated schedule for Aseo, Microphones and Attendants.
     All three tables share the same date range (driven by the cleaning schedule).
     """
-    from sqlalchemy.orm import selectinload
+    from sqlalchemy.orm import joinedload
 
+    # Cada relación es muchos-a-uno: joinedload la trae en la misma consulta (3 consultas en vez de 6).
     # 1. Fetch cleaning records first to establish the reference date range
     cleaning_query = select(CleaningHistory).options(
-        selectinload(CleaningHistory.encargado),
-        selectinload(CleaningHistory.supervisor)
+        joinedload(CleaningHistory.encargado),
+        joinedload(CleaningHistory.supervisor)
     ).order_by(CleaningHistory.week_start.desc()).limit(12)
 
     cleaning_res = db.execute(cleaning_query)
@@ -40,13 +41,13 @@ def get_full_schedule(db: Session = Depends(get_db)):
 
     # 3. Fetch micros and attendants filtered to the same date range
     micro_query = select(MicrophoneAssignment).options(
-        selectinload(MicrophoneAssignment.student)
+        joinedload(MicrophoneAssignment.student)
     ).where(
         and_(MicrophoneAssignment.date >= range_start, MicrophoneAssignment.date <= range_end)
     ).order_by(MicrophoneAssignment.date.asc())
 
     attendant_query = select(AttendantAssignment).options(
-        selectinload(AttendantAssignment.student)
+        joinedload(AttendantAssignment.student)
     ).where(
         and_(AttendantAssignment.date >= range_start, AttendantAssignment.date <= range_end)
     ).order_by(AttendantAssignment.date.asc())
