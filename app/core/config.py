@@ -26,8 +26,12 @@ class Settings(BaseSettings):
     LOGIN_LOCK_MINUTES: int = 15
 
     # Día de la reunión de entre semana (0 = lunes … 6 = domingo). Sonido arma cada fila
-    # desde el sábado hasta ese día de la semana siguiente.
-    MIDWEEK_MEETING_WEEKDAY: int = 1  # martes
+    # desde ese día hasta el sábado de la misma semana (jueves a sábado).
+    MIDWEEK_MEETING_WEEKDAY: int = 3  # jueves
+
+    # Diferencia con UTC de la congregación (Colombia: -5, sin horario de verano).
+    # El servidor corre en UTC; con esto "hoy" no cambia de día a las 7 p. m.
+    LOCAL_UTC_OFFSET_HOURS: int = -5
 
     # Recuperación de contraseña por correo
     PASSWORD_RESET_MINUTES: int = 60
