@@ -11,12 +11,13 @@ Reglas comunes:
 """
 import random
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Callable, Optional
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.config import settings
 from app.models.student import Student
 from app.services import availability
 
@@ -46,6 +47,12 @@ class Role:
 
 
 # ── Fechas ────────────────────────────────────────────────────────────────────
+
+def local_today() -> date:
+    """Hoy en la hora de la congregación (el servidor corre en UTC)."""
+    offset = timezone(timedelta(hours=settings.LOCAL_UTC_OFFSET_HOURS))
+    return datetime.now(offset).date()
+
 
 def is_saturday(day: date) -> bool:
     return day.weekday() == 5
@@ -112,9 +119,9 @@ class SaturdaySchedule:
             return None
         if midweek is None:
             return self.default_midweek(saturday)
-        if not (saturday < midweek <= saturday + timedelta(days=6)):
+        if not (saturday - timedelta(days=5) <= midweek < saturday):
             raise ScheduleError(
-                "La reunión de entre semana debe caer en los seis días siguientes al sábado.",
+                "La reunión de entre semana debe caer de lunes a viernes de la semana del sábado.",
                 code="invalid_midweek",
             )
         return midweek
@@ -124,8 +131,8 @@ class SaturdaySchedule:
         if midweek is None:
             return [(saturday, None)]
         return [
-            (saturday, f"el sábado {saturday.day}"),
             (midweek, f"el {WEEKDAYS[midweek.weekday()]} {midweek.day}"),
+            (saturday, f"el sábado {saturday.day}"),
         ]
 
     def busy_for_slots(self, db: Session, slots: list[tuple[date, Optional[date]]]) -> dict[date, dict[int, list[dict]]]:
@@ -260,7 +267,7 @@ class SaturdaySchedule:
         return self.serialize([row], self._busy_for_rows(db, [row]))[0]
 
     def public_rows(self, db: Session, start: Optional[date], weeks: int) -> dict:
-        first = upcoming_saturday(start or date.today())
+        first = upcoming_saturday(start or local_today())
         last = first + timedelta(days=7 * (weeks - 1))
         rows = []
         for row in self.list_rows(db, first, last):
@@ -449,7 +456,7 @@ class SaturdaySchedule:
         """
         if start is None:
             last_saved = db.execute(select(func.max(self.model.date))).scalar()
-            start = upcoming_saturday(date.today())
+            start = upcoming_saturday(local_today())
             if last_saved is not None and last_saved + timedelta(days=7) > start:
                 start = last_saved + timedelta(days=7)
         else:

@@ -6,7 +6,7 @@ from app.core.database import Base
 
 class SoundAssignment(Base):
     """Sonido: audio y video, micrófonos y Zoom. Una fila por semana, desde la reunión
-    del sábado (date) hasta la de entre semana siguiente (midweek_date).
+    de entre semana (midweek_date, el jueves) hasta el sábado de esa semana (date).
 
     El nombre se guarda junto al estudiante para que el historial siga mostrando
     quién fue aunque el estudiante se borre.
@@ -15,7 +15,7 @@ class SoundAssignment(Base):
     __table_args__ = (
         CheckConstraint("EXTRACT(ISODOW FROM date) = 6", name="ck_sound_assignments_sabado"),
         CheckConstraint(
-            "midweek_date > date AND midweek_date <= date + 6",
+            "midweek_date < date AND midweek_date >= date - 5",
             name="ck_sound_assignments_entre_semana",
         ),
     )

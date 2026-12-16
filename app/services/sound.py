@@ -1,9 +1,9 @@
 """Sonido: audio y video, micrófonos y Zoom; una fila por semana.
 
-Cada fila va del sábado a la reunión de entre semana siguiente (por defecto el día
-de MIDWEEK_MEETING_WEEKDAY, martes). Se revisan las dos semanas: nadie puede ser
-encargado de aseo, tener micrófonos (la asignación de /admin/microfonos) ni ser
-acomodador en la semana del sábado ni en la de la reunión de entre semana. Que su
+Cada fila va de la reunión de entre semana al sábado de la misma semana (por defecto
+el día de MIDWEEK_MEETING_WEEKDAY, jueves), como micrófonos, acomodadores y aseo. Se
+revisa esa semana (lunes a domingo): nadie puede ser encargado de aseo, tener
+micrófonos (la asignación de /admin/microfonos) ni ser acomodador esa semana. Que su
 grupo tenga aseo esa semana no lo bloquea, ni ser supervisor de aseo. Tampoco puede
 presidir o leer el sábado (Fin de semana). Las demás reglas están en
 app/services/saturday_schedule.py.
@@ -27,20 +27,21 @@ ROLES = [
 
 
 def default_midweek(saturday: date) -> date:
-    """Primer día MIDWEEK_MEETING_WEEKDAY (0 = lunes … 6 = domingo) después del sábado."""
+    """Día MIDWEEK_MEETING_WEEKDAY (0 = lunes … 6 = domingo) de la misma semana, antes del sábado."""
     weekday = settings.MIDWEEK_MEETING_WEEKDAY % 7
-    days = (weekday - saturday.weekday()) % 7 or 7
-    return saturday + timedelta(days=days)
+    days = (saturday.weekday() - weekday) % 7 or 7
+    return saturday - timedelta(days=days)
 
 
 def label(saturday: date, midweek: date | None) -> str:
-    """5 - 8 DE SEPTIEMBRE, o 31 DE OCTUBRE AL 3 DE NOVIEMBRE si cambia el mes."""
+    """17 - 19 DE DICIEMBRE, o 31 DE DICIEMBRE - 2 DE ENERO si cambia el mes
+    (del jueves al sábado, como en micrófonos, acomodadores y aseo)."""
     midweek = midweek or default_midweek(saturday)
     if saturday.month == midweek.month:
-        return f"{saturday.day} - {midweek.day} DE {MONTHS[midweek.month - 1].upper()}"
+        return f"{midweek.day} - {saturday.day} DE {MONTHS[saturday.month - 1].upper()}"
     return (
-        f"{saturday.day} DE {MONTHS[saturday.month - 1].upper()} AL "
-        f"{midweek.day} DE {MONTHS[midweek.month - 1].upper()}"
+        f"{midweek.day} DE {MONTHS[midweek.month - 1].upper()} - "
+        f"{saturday.day} DE {MONTHS[saturday.month - 1].upper()}"
     )
 
 
