@@ -34,15 +34,12 @@ def default_midweek(saturday: date) -> date:
 
 
 def label(saturday: date, midweek: date | None) -> str:
-    """17 - 19 DE DICIEMBRE, o 31 DE DICIEMBRE - 2 DE ENERO si cambia el mes
-    (del jueves al sábado, como en micrófonos, acomodadores y aseo)."""
+    """Fecha menor primero: 17 - 19 DE DICIEMBRE, o 31 DE DICIEMBRE - 2 DE ENERO si cambia el mes."""
     midweek = midweek or default_midweek(saturday)
-    if saturday.month == midweek.month:
-        return f"{midweek.day} - {saturday.day} DE {MONTHS[saturday.month - 1].upper()}"
-    return (
-        f"{midweek.day} DE {MONTHS[midweek.month - 1].upper()} - "
-        f"{saturday.day} DE {MONTHS[saturday.month - 1].upper()}"
-    )
+    first, last = sorted((saturday, midweek))
+    if first.month == last.month:
+        return f"{first.day} - {last.day} DE {MONTHS[last.month - 1].upper()}"
+    return f"{first.day} DE {MONTHS[first.month - 1].upper()} - {last.day} DE {MONTHS[last.month - 1].upper()}"
 
 
 def _weekend_parts(db: Session, saturdays: list[date]) -> dict:

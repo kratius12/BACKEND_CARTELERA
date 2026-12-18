@@ -65,8 +65,8 @@ def get_users(db: Session, status: Optional[str] = None, skip: int = 0, limit: i
 
 
 def count_active_superadmins(db: Session) -> int:
-    query = select(User).where(User.is_superadmin.is_(True), User.status == STATUS_ACTIVE)
-    return len(db.execute(query).scalars().all())
+    query = select(func.count()).select_from(User).where(User.is_superadmin.is_(True), User.status == STATUS_ACTIVE)
+    return db.execute(query).scalar_one()
 
 
 def set_password(db: Session, user: User, new_password: str) -> None:

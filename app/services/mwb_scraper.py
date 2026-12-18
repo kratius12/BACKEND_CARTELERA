@@ -1,4 +1,6 @@
 import re
+from concurrent.futures import ThreadPoolExecutor
+
 import requests
 from bs4 import BeautifulSoup
 from typing import List
@@ -44,16 +46,20 @@ def parse_mwb_from_url(url: str) -> List[dict]:
             if full not in links:
                 links.append(full)
 
-    programs: List[dict] = []
-
-    for week_url in links:
+    def fetch_week(week_url: str) -> List[dict]:
         try:
             week_text = fetch_html_text(week_url)
-            week_programs = parse_mwb_text(week_text, week_url)
-            if week_programs:
-                programs.extend(week_programs)
+            return parse_mwb_text(week_text, week_url) or []
         except Exception:
             # ignore individual week failures but continue
-            continue
+            return []
+
+    # Las semanas se descargan de 4 en 4 en paralelo; map() devuelve los resultados
+    # en el mismo orden de los enlaces, así que el resultado es idéntico al de antes.
+    programs: List[dict] = []
+    if links:
+        with ThreadPoolExecutor(max_workers=min(4, len(links))) as pool:
+            for week_programs in pool.map(fetch_week, links):
+                programs.extend(week_programs)
 
     return programs
